@@ -235,7 +235,19 @@ printer_port            9100
 
 The health check proves that the Node.js server is running and has loaded its configuration. It does not prove that the printer will accept a ticket.
 
-### 8.3 Record the Windows IPv4 address
+### 8.3 Test the configured printer port without printing
+
+The server's printer-status endpoint attempts a TCP connection to the configured printer host and port. It sends no print data.
+
+```powershell
+Invoke-RestMethod http://localhost:3333/printer-status | Format-List
+```
+
+Confirm that `reachable` is `True`, and that `printer_host` and `printer_port` match the installation worksheet. A false result reports a connection error such as `ECONNREFUSED` or `connection_timeout`.
+
+The Multimedica Locations settings include a **Test printer connection** button that runs this same check through the configured print server URL.
+
+### 8.4 Record the Windows IPv4 address
 
 ```powershell
 Get-NetIPAddress -AddressFamily IPv4 |
@@ -245,7 +257,7 @@ Get-NetIPAddress -AddressFamily IPv4 |
 
 Identify the address used on the clinic network and record it as the print-server IPv4 address.
 
-### 8.4 Test from another clinic computer
+### 8.5 Test from another clinic computer
 
 From another computer on the clinic network, open this URL in a browser, substituting the print-server address:
 
