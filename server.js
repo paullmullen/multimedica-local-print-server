@@ -404,6 +404,46 @@ const sendToPrinter = (payload) =>
     });
   });
 
+const checkPrinterPort = () =>
+  new Promise((resolve) => {
+    if (!PRINTER_HOST) {
+      resolve({ reachable: false, error: "printer_host_not_configured" });
+      return;
+    }
+
+    const socket = new net.Socket();
+    let settled = false;
+
+    const finish = (reachable, error = null) => {
+      if (settled) return;
+      settled = true;
+      socket.destroy();
+      resolve({ reachable, error });
+    };
+
+    socket.setTimeout(3000);
+    socket.once("timeout", () => finish(false, "connection_timeout"));
+    socket.once("error", (error) =>
+      finish(false, error.code || "connection_failed"),
+    );
+    socket.connect(PRINTER_PORT, PRINTER_HOST, () => finish(true));
+  });
+
+app.get("/printer-status", async (_req, res) => {
+  const result = await checkPrinterPort();
+
+  res.json({
+    ok: result.reachable,
+    service: "multimedica-local-print-server",
+    printer_host_configured: Boolean(PRINTER_HOST),
+    printer_host: PRINTER_HOST || null,
+    printer_port: PRINTER_PORT,
+    reachable: result.reachable,
+    error: result.error,
+    checked_at: new Date().toISOString(),
+  });
+});
+
 app.get("/health", (_req, res) => {
   res.json({
     ok: true,
